@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NodeChat — Socket.io Demo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="login" id="loginView">
+      <div class="brand">Node<span>Chat</span></div>
+      <p>Real-time chat built with Node.js, Express, MongoDB and Socket.io.</p>
+      <form id="loginForm">
+        <input id="username" maxlength="30" placeholder="Enter your name" required>
+        <button>Join Chat</button>
+      </form>
+    </section>
+
+    <section class="chat hidden" id="chatView">
+      <header>
+        <div>
+          <div class="brand small">Node<span>Chat</span></div>
+          <div id="status" class="status">Connecting...</div>
+        </div>
+        <button id="leaveBtn" class="ghost">Leave</button>
+      </header>
+      <div id="messages" class="messages"></div>
+      <div id="system" class="system"></div>
+      <form id="messageForm" class="composer">
+        <input id="messageInput" maxlength="500" placeholder="Write a message..." autocomplete="off" required>
+        <button>Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const loginView = document.getElementById("loginView");
+    const chatView = document.getElementById("chatView");
+    const loginForm = document.getElementById("loginForm");
+    const messageForm = document.getElementById("messageForm");
+    const usernameInput = document.getElementById("username");
+    const messageInput = document.getElementById("messageInput");
+    const messages = document.getElementById("messages");
+    const status = document.getElementById("status");
+    const system = document.getElementById("system");
+    let socket, username;
+
+    function addMessage(msg) {
+      const row = document.createElement("div");
+      row.className = "message";
+      row.innerHTML = "<b></b><p></p><time></time>";
+      row.querySelector("b").textContent = msg.username;
+      row.querySelector("p").textContent = msg.text;
+      row.querySelector("time").textContent = new Date(msg.createdAt).toLocaleTimeString();
+      messages.appendChild(row);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/messages");
+      const data = await res.json();
+      messages.innerHTML = "";
+      data.forEach(addMessage);
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      username = usernameInput.value.trim();
+      if (!username) return;
+      socket = io();
+      socket.on("connect", () => {
+        status.textContent = "● Online";
+        socket.emit("join", username);
+      });
+      socket.on("disconnect", () => status.textContent = "○ Disconnected");
+      socket.on("chat:message", addMessage);
+      socket.on("system", (text) => system.textContent = text);
+      socket.on("chat:error", (text) => alert(text));
+      loginView.classList.add("hidden");
+      chatView.classList.remove("hidden");
+      loadHistory().catch(() => system.textContent = "Could not load history.");
+      messageInput.focus();
+    });
+
+    messageForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text || !socket) return;
+      socket.emit("chat:message", { text });
+      messageInput.value = "";
+      messageInput.focus();
+    });
+
+    document.getElementById("leaveBtn").addEventListener("click", () => {
+      socket?.disconnect();
+      chatView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+      messages.innerHTML = "";
+    });
+  </script>
+</body>
+</html>

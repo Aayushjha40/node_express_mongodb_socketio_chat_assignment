@@ -1,0 +1,25 @@
+{
+  "name": "node-express-mongodb-socketio-chat",
+  "version": "1.0.0",
+  "description": "Node.js Express MongoDB Socket.io real-time chat assignment",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "mocha \"test/**/*.test.js\" --timeout 10000"
+  },
+  "dependencies": {
+    "chai": "^5.2.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "mongoose": "^8.18.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "mocha": "^11.7.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
